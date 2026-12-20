@@ -4,10 +4,6 @@
     let todoItem = $state('');
     let todoList = $state([]);
     let activeFilter = $state('all');
-    let lastRemoved = $state(null);
-    let isCbatPlaying = $state(false);
-
-    let cbatPlayer;
 
     const starters = [
         'Flirt a little',
@@ -53,23 +49,7 @@
     }
 
     function removeItem(id) {
-        const index = todoList.findIndex(item => item.id === id);
-        if (index === -1) return;
-
-        lastRemoved = { item: todoList[index], index };
         todoList = todoList.filter(item => item.id !== id);
-        updateStorage();
-    }
-
-    function undoRemove() {
-        if (!lastRemoved) return;
-
-        todoList = [
-            ...todoList.slice(0, lastRemoved.index),
-            lastRemoved.item,
-            ...todoList.slice(lastRemoved.index)
-        ];
-        lastRemoved = null;
         updateStorage();
     }
 
@@ -87,50 +67,8 @@
         updateStorage();
     }
 
-    function chooseStarter(text) {
-        addStarter(text);
-
-        if (text === 'Play CBAT') {
-            if (isCbatPlaying) {
-                stopCbat();
-            } else {
-                playCbat();
-            }
-        }
-    }
-
-    function stopCbat() {
-        if (cbatPlayer) {
-            cbatPlayer.pause();
-            cbatPlayer.currentTime = 0;
-        }
-        isCbatPlaying = false;
-    }
-
-    function playCbat() {
-        if (!cbatPlayer) {
-            cbatPlayer = new Audio('/assets/sounds/cbat.mp3');
-            cbatPlayer.addEventListener('ended', () => {
-                isCbatPlaying = false;
-            });
-            cbatPlayer.addEventListener('error', () => {
-                isCbatPlaying = false;
-            });
-        }
-
-        cbatPlayer.currentTime = 0;
-        cbatPlayer.play()
-            .then(() => {
-                isCbatPlaying = true;
-            })
-            .catch(() => {
-                isCbatPlaying = false;
-            });
-    }
-
     function clearAll() {
         todoList = [];
-        lastRemoved = null;
         updateStorage();
     }
 
@@ -181,14 +119,9 @@
                 <p class="empty-kicker">NEED HELP BEING LESS AWKWARD?</p>
                 <div class="starter-grid">
                     {#each starters as starter}
-                        <button type="button" onclick={() => chooseStarter(starter)}>
-                            {starter === 'Play CBAT' && isCbatPlaying ? 'Stop CBAT' : starter}
-                        </button>
+                        <button type="button" onclick={() => addStarter(starter)}>{starter}</button>
                     {/each}
                 </div>
-                {#if lastRemoved}
-                    <button class="empty-undo-button" type="button" onclick={undoRemove}>Undo remove</button>
-                {/if}
             </div>
         {:else}
             <div class="list-toolbar">
@@ -197,14 +130,9 @@
                     <button class:active={activeFilter === 'open'} onclick={() => activeFilter = 'open'}>To do <b>{remainingCount}</b></button>
                     <button class:active={activeFilter === 'done'} onclick={() => activeFilter = 'done'}>Done <b>{completedCount}</b></button>
                 </div>
-                <div class="toolbar-actions">
-                    {#if lastRemoved}
-                        <button class="undo-button" type="button" onclick={undoRemove}>Undo remove</button>
-                    {/if}
-                    {#if completedCount > 0}
-                        <button class="clear-button" type="button" onclick={clearCompleted}>Clear done</button>
-                    {/if}
-                </div>
+                {#if completedCount > 0}
+                    <button class="clear-button" type="button" onclick={clearCompleted}>Clear done</button>
+                {/if}
             </div>
 
             <ul class="todo-list">
@@ -403,16 +331,6 @@
         transition: .18s;
     }
     .starter-grid button:hover { border-color: #bd153f; background: #fff; color: #a20d34; transform: translateY(-.0625rem); }
-    .empty-undo-button {
-        display: block;
-        margin: .875rem auto 0;
-        border: 0;
-        background: transparent;
-        color: #4f7a66;
-        cursor: pointer;
-        font-size: .75rem;
-        font-weight: 800;
-    }
 
     .list-toolbar { display: flex; align-items: center; justify-content: space-between; border-top: .0625rem solid #eee5e3; border-bottom: .0625rem solid #eee5e3; padding: .75rem 1.125rem; }
     .filters { display: flex; gap: .25rem; }
@@ -428,8 +346,6 @@
     .filters button b { margin-left: .1875rem; color: #c0b1b3; }
     .filters button.active { background: #f2e7e8; color: #9d1537; }
     .filters button.active b { color: #9d1537; }
-    .toolbar-actions { display: flex; align-items: center; gap: .625rem; }
-    .undo-button { border: 0; background: transparent; color: #4f7a66; cursor: pointer; font-size: .75rem; font-weight: 800; }
     .clear-button { color: #ad1a40; }
 
     .todo-list { min-height: 6rem; list-style: none; margin: 0; padding: .5rem 1.875rem; }
